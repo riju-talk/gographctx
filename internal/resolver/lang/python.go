@@ -9,6 +9,7 @@ import (
 
 	"github.com/roshankumar0036singh/gographctx/internal/graph"
 	"github.com/roshankumar0036singh/gographctx/internal/parser"
+	parserlang "github.com/roshankumar0036singh/gographctx/internal/parser/lang"
 	"github.com/roshankumar0036singh/gographctx/internal/resolver"
 )
 
@@ -411,6 +412,12 @@ func (r *PythonResolver) ResolveCalls(
 		callerUID := ResolveCallerUIDForFile(rc, file, call.CallerQName, call.Line)
 		res, unres := r.resolveOneCall(file, rc, callerUID, call, modScope, bindings, localClassesByName, localClassesByQName, types)
 		if res != nil {
+			// The framework makes this call, so never claim more than LIKELY_CALLS.
+			if call.Qualifier == parserlang.PythonDependsQualifier {
+				res.Tier = resolver.TierTypeNarrowed
+				res.EdgeKind = resolver.EdgeKindForTier(res.Tier)
+				res.Method = "fastapi Depends: " + res.TargetQName
+			}
 			resolved = append(resolved, *res)
 		}
 		if unres != nil {
